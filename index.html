@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="TW-LegalBench: Measuring Taiwanese Legal Understanding — an ICAIL 2026 benchmark of 16,493 MCQs, 117 essay questions, and 14,325 legal judgments evaluating LLMs on Taiwan's civil-law tradition.">
+<meta name="author" content="Fei-Yueh Chen, Chun Huang Lin, Chan Wei Hsu, Kuan Hsuan Yeh, Zih-Ching Chen, Kuan-Ming Chen, Patrick Chung-Chia Huang">
+<meta property="og:title" content="TW-LegalBench: Measuring Taiwanese Legal Understanding">
+<meta property="og:description" content="An ICAIL 2026 benchmark for evaluating LLMs on Taiwan's civil-law legal reasoning across MCQs, open-ended essays, and judgment prediction.">
+<meta property="og:type" content="article">
+<title>TW-LegalBench · Measuring Taiwanese Legal Understanding · ICAIL '26</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..900,0..100,0..1&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ===================================================================
+   TW-LegalBench · Project Page
+   Aesthetic: Editorial Judicial Dossier
+   ------------------------------------------------------------------
+   Structural conventions (title block → authors → links bar → abstract
+   → sections) draw on the Nerfies academic project page template
+   (Park et al., 2021 — https://nerfies.github.io/) and the
+   Academic Project Page Template by Eliahu Horwitz
+   (https://github.com/eliahuhorwitz/Academic-project-page-template),
+   both widely used in vision/AI papers. The visual language —
+   typography, palette, layout, motion — is custom for this paper.
+   ================================================================== */
+
+:root {
+  /* Paper */
+  --paper:           #F1EBDB;
+  --paper-soft:      #E8E0CB;
+  --paper-deep:      #D9CFB2;
+
+  /* Ink */
+  --ink:             #1A1815;
+  --ink-soft:        #3A3530;
+  --ink-mute:        #6E665B;
+
+  /* Accents */
+  --wine:            #5A1A1F;
+  --wine-deep:       #3D0F12;
+  --bronze:          #8C7344;
+  --bronze-soft:     #B89968;
+  --green:           #2E5135;
+  --red-stamp:       #B82418;
+
+  /* Lines */
+  --rule:            rgba(26, 24, 21, 0.15);
+  --rule-strong:     rgba(26, 24, 21, 0.32);
+  --rule-faint:      rgba(26, 24, 21, 0.07);
+
+  /* Type */
+  --serif-display:   "Fraunces", "Noto Serif TC", Georgia, serif;
+  --serif-body:      "Newsreader", "Noto Serif TC", Georgia, serif;
+  --sans:            "Instrument Sans", "Helvetica Neue", system-ui, sans-serif;
+  --mono:            "JetBrains Mono", "SF Mono", Menlo, monospace;
+  --tc:              "Noto Serif TC", "Fraunces", serif;
+
+  /* Layout */
+  --col-width:       66ch;
+  --gutter:          clamp(1.25rem, 4vw, 3.5rem);
+  --rail-width:      14rem;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif-body);
+  font-size: 18px;
+  line-height: 1.55;
+  font-feature-settings: "kern", "liga", "calt", "onum";
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Paper grain texture */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0 0.08 0 0 0 0.7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: multiply;
+}
+
+/* Vignette */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 65%, rgba(58, 35, 20, 0.04) 100%);
+}
+
+/* =================  Filing Strip (sticky top)  ==================== */
+
+.filing-strip {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.55rem var(--gutter);
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--bronze);
+}
+
+.filing-strip .strip-left {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.filing-strip .strip-id {
+  color: var(--bronze-soft);
+}
+
+.filing-strip .strip-id::before {
+  content: "▸ ";
+  color: var(--red-stamp);
+}
+
+.filing-strip .strip-meta {
+  opacity: 0.7;
+}
+
+.filing-strip .strip-links {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.filing-strip a {
+  color: var(--paper);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.filing-strip a:hover {
+  color: var(--bronze-soft);
+  border-color: var(--bronze-soft);
+}
+
+/* =================  Page Container  ============================= */
+
+.page {
+  position: relative;
+  z-index: 2;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* =================  Masthead  =================================== */
+
+.masthead {
+  padding: clamp(4rem, 9vw, 7rem) 0 clamp(3rem, 6vw, 5rem);
+  position: relative;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.masthead-eyebrow {
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--wine);
+  margin-bottom: 2rem;
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  font-weight: 500;
+}
+
+.masthead-eyebrow::before {
+  content: "";
+  width: 2.5rem;
+  height: 1px;
+  background: var(--wine);
+  display: inline-block;
+  align-self: center;
+}
+
+.masthead-eyebrow .dot {
+  color: var(--bronze);
+}
+
+.masthead h1.title {
+  font-family: var(--serif-display);
+  font-weight: 480;
+  font-size: clamp(3rem, 11vw, 9rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  font-variation-settings: "opsz" 144, "SOFT" 30, "WONK" 0;
+  margin-bottom: 0.5rem;
+}
+
+.masthead h1.title .amp {
+  color: var(--wine);
+  font-style: italic;
+  font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
+  font-weight: 320;
+}
+
+.masthead .tc-subtitle {
+  font-family: var(--tc);
+  font-weight: 400;
+  font-size: clamp(1rem, 1.6vw, 1.35rem);
+  color: var(--ink-soft);
+  letter-spacing: 0.12em;
+  margin-bottom: 1.5rem;
+  display: inline-block;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.masthead .lede {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(1.4rem, 3vw, 2.3rem);
+  line-height: 1.2;
+  color: var(--ink-soft);
+  max-width: 32ch;
+  letter-spacing: -0.01em;
+  margin-bottom: 3rem;
+  font-variation-settings: "opsz" 72, "SOFT" 80;
+}
+
+/* Stamp */
+.stamp {
+  position: absolute;
+  top: clamp(4rem, 8vw, 6rem);
+  right: 0;
+  width: clamp(7rem, 14vw, 10.5rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--red-stamp);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-family: var(--sans);
+  text-transform: uppercase;
+  color: var(--red-stamp);
+  transform: rotate(-9deg);
+  opacity: 0.84;
+  letter-spacing: 0.08em;
+  padding: 0.5rem;
+  background:
+    radial-gradient(ellipse 90% 60% at 30% 30%, transparent 60%, rgba(184, 36, 24, 0.06) 100%);
+}
+
+.stamp .stamp-inner {
+  border: 1.5px solid var(--red-stamp);
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem;
+}
+
+.stamp .stamp-top {
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+}
+
+.stamp .stamp-mid {
+  font-family: var(--serif-display);
+  font-style: italic;
+  text-transform: none;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  padding: 0.15rem 0.6rem;
+  font-weight: 400;
+}
+
+.stamp .stamp-bot {
+  font-size: 0.55rem;
+  letter-spacing: 0.22em;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .stamp { display: none; }
+}
+
+/* Authors */
+.authors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem 2rem;
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 2rem;
+}
+
+.author {
+  font-family: var(--serif-body);
+}
+
+.author .name {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: 0.005em;
+  margin-bottom: 0.15rem;
+}
+
+.author .name sup {
+  color: var(--wine);
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  margin-left: 0.15rem;
+}
+
+.author .affil {
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.author .email {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  display: block;
+  margin-top: 0.15rem;
+  letter-spacing: -0.01em;
+}
+
+.affil-key {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.05em;
+  margin-bottom: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.affil-key span sup {
+  color: var(--wine);
+  font-weight: 600;
+  margin-right: 0.25rem;
+}
+
+/* Action buttons */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 2.5rem;
+}
+
+.btn {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 500;
+  padding: 0.85rem 1.5rem;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  background: transparent;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.25s;
+  cursor: pointer;
+  position: relative;
+}
+
+.btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-1px);
+}
+
+.btn.primary {
+  background: var(--wine);
+  border-color: var(--wine);
+  color: var(--paper);
+}
+
+.btn.primary:hover {
+  background: var(--wine-deep);
+  border-color: var(--wine-deep);
+}
+
+.btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+}
+
+/* =================  Section Layout  ============================== */
+
+.section {
+  padding: clamp(3.5rem, 8vw, 6.5rem) 0;
+  border-bottom: 1px solid var(--rule);
+  position: relative;
+}
+
+.section-head {
+  display: grid;
+  grid-template-columns: var(--rail-width) 1fr;
+  gap: var(--gutter);
+  align-items: baseline;
+  margin-bottom: 3rem;
+}
+
+.section-marker {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--wine);
+  letter-spacing: 0.05em;
+  font-variation-settings: "opsz" 14, "SOFT" 100;
+}
+
+.section-marker .sect-sign {
+  font-size: 1.4em;
+  vertical-align: -0.1em;
+  margin-right: 0.15em;
+  font-weight: 400;
+}
+
+.section-marker .sect-tag {
+  display: block;
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--ink-mute);
+  margin-top: 0.35rem;
+}
+
+.section-title {
+  font-family: var(--serif-display);
+  font-weight: 380;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-variation-settings: "opsz" 96, "SOFT" 50;
+  max-width: 22ch;
+}
+
+.section-title .italic {
+  font-style: italic;
+  color: var(--wine);
+  font-variation-settings: "opsz" 96, "SOFT" 100, "WONK" 1;
+}
+
+.section-body {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  gap: var(--gutter);
+}
+
+.section-body > .body-main {
+  max-width: var(--col-width);
+}
+
+.section-body > .body-margin {
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.04em;
+  line-height: 1.55;
+}
+
+.section-body > .body-margin .margin-label {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 500;
+  color: var(--wine);
+  margin-bottom: 0.5rem;
+  display: block;
+  font-size: 0.65rem;
+}
+
+.section-body > .body-margin .margin-note {
+  margin-bottom: 1.25rem;
+  padding-left: 0.85rem;
+  border-left: 1px solid var(--rule-strong);
+}
+
+@media (max-width: 900px) {
+  .section-head, .section-body {
+    grid-template-columns: 1fr;
+  }
+  .section-marker {
+    margin-bottom: 0.5rem;
+  }
+  .section-body > .body-margin {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.5rem;
+    margin-top: 1.5rem;
+  }
+}
+
+/* Body prose */
+.prose p {
+  font-size: 1.15rem;
+  line-height: 1.65;
+  margin-bottom: 1.5rem;
+  color: var(--ink-soft);
+  font-weight: 300;
+  font-variation-settings: "opsz" 18;
+  text-wrap: pretty;
+}
+
+.prose p strong, .prose strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.prose .lead {
+  font-family: var(--serif-display);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.45;
+  font-style: italic;
+  font-weight: 300;
+  color: var(--ink);
+  margin-bottom: 2rem;
+  font-variation-settings: "opsz" 32, "SOFT" 80;
+}
+
+.prose .dropcap {
+  font-family: var(--serif-display);
+  float: left;
+  font-size: 5.5rem;
+  line-height: 0.85;
+  padding: 0.4rem 0.7rem 0 0;
+  color: var(--wine);
+  font-weight: 350;
+  font-variation-settings: "opsz" 144, "SOFT" 20;
+  font-style: normal;
+}
+
+/* =================  At-a-Glance (Big Stats)  ==================== */
+
+.big-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  margin: 1rem 0 2rem;
+}
+
+@media (max-width: 720px) {
+  .big-stats { grid-template-columns: 1fr; }
+}
+
+.big-stat {
+  padding: 2.5rem 1.5rem 2rem;
+  border-right: 1px solid var(--rule);
+  position: relative;
+}
+
+.big-stat:last-child { border-right: none; }
+
+@media (max-width: 720px) {
+  .big-stat {
+    border-right: none;
+    border-bottom: 1px solid var(--rule);
+  }
+  .big-stat:last-child { border-bottom: none; }
+}
+
+.big-stat .stat-roman {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--wine);
+  letter-spacing: 0.1em;
+  margin-bottom: 1rem;
+}
+
+.big-stat .stat-num {
+  font-family: var(--serif-display);
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  font-weight: 350;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  margin-bottom: 0.75rem;
+  font-variation-settings: "opsz" 144, "SOFT" 20;
+  font-feature-settings: "tnum", "lnum";
+  color: var(--ink);
+}
+
+.big-stat .stat-num .unit {
+  font-size: 0.4em;
+  color: var(--ink-mute);
+  font-style: italic;
+  vertical-align: 0.4em;
+  margin-left: 0.2em;
+  letter-spacing: 0;
+}
+
+.big-stat .stat-label {
+  font-family: var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+}
+
+.big-stat .stat-detail {
+  font-family: var(--serif-body);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  font-style: italic;
+  max-width: 22ch;
+}
+
+.glance-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem 3rem;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  color: var(--ink-mute);
+  padding-top: 1.5rem;
+}
+
+.glance-meta div {
+  display: flex;
+  flex-direction: column;
+}
+
+.glance-meta .meta-num {
+  font-family: var(--serif-display);
+  font-size: 1.8rem;
+  color: var(--ink);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-feature-settings: "tnum", "lnum";
+  margin-bottom: 0.15rem;
+}
+
+.glance-meta .meta-lbl {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.68rem;
+}
+
+/* =================  Tasks (Three-Tier)  ========================== */
+
+.tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.task {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 2rem;
+  padding: 3rem 0;
+  border-bottom: 1px solid var(--rule);
+  position: relative;
+}
+
+.task:last-child { border-bottom: none; }
+
+@media (max-width: 720px) {
+  .task { grid-template-columns: 1fr; gap: 1rem; }
+}
+
+.task-tier {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-variation-settings: "opsz" 32, "SOFT" 100;
+}
+
+.task-tier .tier-num {
+  display: block;
+  font-size: 3.5rem;
+  line-height: 1;
+  color: var(--bronze);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+}
+
+.task-tier .tier-label {
+  font-family: var(--sans);
+  text-transform: uppercase;
+  font-size: 0.65rem;
+  letter-spacing: 0.22em;
+  color: var(--ink-mute);
+  font-style: normal;
+  font-weight: 500;
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.task-tier .difficulty {
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wine);
+  display: block;
+  margin-top: 0.4rem;
+  font-weight: 500;
+}
+
+.task-content h3 {
+  font-family: var(--serif-display);
+  font-weight: 420;
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+  font-variation-settings: "opsz" 72, "SOFT" 40;
+}
+
+.task-content h3 .acronym {
+  font-family: var(--mono);
+  font-size: 0.55em;
+  letter-spacing: 0.08em;
+  color: var(--wine);
+  font-weight: 500;
+  vertical-align: 0.18em;
+  margin-left: 0.5em;
+  text-transform: none;
+}
+
+.task-content h3 .tc {
+  font-family: var(--tc);
+  font-size: 0.65em;
+  font-weight: 400;
+  color: var(--ink-mute);
+  margin-left: 0.5em;
+  letter-spacing: 0.05em;
+}
+
+.task-content > p {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  margin-bottom: 1.5rem;
+  max-width: 60ch;
+  font-weight: 300;
+}
+
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1.5rem 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px dotted var(--rule-strong);
+}
+
+.task-grid div {
+  display: flex;
+  flex-direction: column;
+}
+
+.task-grid .tg-val {
+  font-family: var(--serif-display);
+  font-size: 1.4rem;
+  color: var(--ink);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-feature-settings: "tnum", "lnum";
+  margin-bottom: 0.2rem;
+}
+
+.task-grid .tg-key {
+  font-family: var(--sans);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--ink-mute);
+}
+
+/* =================  Headline Finding  ============================ */
+
+.headline-finding {
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(3rem, 7vw, 5rem) clamp(2rem, 6vw, 5rem);
+  margin: 0 calc(-1 * var(--gutter));
+  border-top: 4px solid var(--wine);
+  border-bottom: 4px solid var(--wine);
+  position: relative;
+  overflow: hidden;
+}
+
+.headline-finding::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(45deg,
+      transparent 0,
+      transparent 14px,
+      rgba(184, 153, 104, 0.04) 14px,
+      rgba(184, 153, 104, 0.04) 15px);
+  pointer-events: none;
+}
+
+.hf-eyebrow {
+  font-family: var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-size: 0.7rem;
+  color: var(--bronze-soft);
+  margin-bottom: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.hf-eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--bronze);
+  opacity: 0.5;
+}
+
+.hf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .hf-grid { grid-template-columns: 1fr; gap: 3rem; }
+}
+
+.hf-cell {
+  position: relative;
+}
+
+.hf-fraction {
+  font-family: var(--serif-display);
+  font-size: clamp(5rem, 14vw, 11rem);
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  font-weight: 350;
+  font-variation-settings: "opsz" 144, "SOFT" 20, "WONK" 1;
+  font-feature-settings: "tnum", "lnum";
+  margin-bottom: 1.5rem;
+  color: var(--paper);
+}
+
+.hf-fraction .slash {
+  color: var(--bronze-soft);
+  font-style: italic;
+  font-weight: 300;
+  margin: 0 0.1em;
+  font-variation-settings: "opsz" 144, "SOFT" 100;
+}
+
+.hf-fraction .denom {
+  font-style: italic;
+  color: var(--bronze-soft);
+  font-weight: 320;
+  font-variation-settings: "opsz" 144, "SOFT" 80;
+}
+
+.hf-fraction.zero { color: var(--red-stamp); }
+
+.hf-statement {
+  font-family: var(--serif-display);
+  font-size: clamp(1.3rem, 2.3vw, 1.7rem);
+  line-height: 1.3;
+  font-weight: 380;
+  font-style: italic;
+  color: var(--paper);
+  max-width: 26ch;
+  font-variation-settings: "opsz" 48, "SOFT" 60;
+}
+
+.hf-caption {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  color: var(--bronze-soft);
+  margin-top: 1.5rem;
+  letter-spacing: 0.04em;
+  max-width: 28ch;
+  line-height: 1.55;
+}
+
+.hf-source {
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--bronze);
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(184, 153, 104, 0.3);
+  position: relative;
+  z-index: 1;
+}
+
+/* =================  Findings Pull-Quotes  ======================== */
+
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.finding {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 2rem;
+  padding: 3rem 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+}
+
+.finding:last-child { border-bottom: none; }
+
+@media (max-width: 720px) {
+  .finding { grid-template-columns: 1fr; gap: 0.5rem; }
+}
+
+.finding-num {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-size: 2.5rem;
+  font-weight: 320;
+  color: var(--wine);
+  letter-spacing: -0.02em;
+  font-feature-settings: "tnum", "lnum";
+  font-variation-settings: "opsz" 96, "SOFT" 100, "WONK" 1;
+  padding-top: 0.5rem;
+}
+
+.finding-body h3 {
+  font-family: var(--serif-display);
+  font-weight: 380;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 1rem;
+  font-variation-settings: "opsz" 72, "SOFT" 40;
+  max-width: 28ch;
+}
+
+.finding-body h3 em {
+  font-style: italic;
+  color: var(--wine);
+  font-variation-settings: "opsz" 72, "SOFT" 100, "WONK" 1;
+}
+
+.finding-body p {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 58ch;
+  font-weight: 300;
+}
+
+.finding-body p + p { margin-top: 1rem; }
+
+/* =================  Leaderboard Table  =========================== */
+
+.leaderboard-wrap {
+  overflow-x: auto;
+  margin: 2rem 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+
+table.leaderboard {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--serif-body);
+  font-feature-settings: "tnum", "lnum";
+  min-width: 720px;
+}
+
+.leaderboard thead th {
+  font-family: var(--sans);
+  text-transform: uppercase;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  color: var(--ink-mute);
+  font-weight: 500;
+  text-align: right;
+  padding: 1rem 0.85rem;
+  border-bottom: 1px solid var(--rule-strong);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.leaderboard thead th:first-child { text-align: left; }
+.leaderboard thead th:nth-child(2) { text-align: left; }
+
+.leaderboard .group-row td {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  padding: 1.5rem 0.85rem 0.6rem;
+  color: var(--wine);
+  border-bottom: 1px solid var(--wine);
+  font-variation-settings: "opsz" 14, "SOFT" 100;
+  font-weight: 400;
+}
+
+.leaderboard tbody tr {
+  border-bottom: 1px dotted var(--rule);
+  transition: background 0.2s;
+}
+
+.leaderboard tbody tr.data-row:hover {
+  background: rgba(90, 26, 31, 0.04);
+}
+
+.leaderboard tbody td {
+  padding: 0.85rem;
+  text-align: right;
+  font-size: 0.95rem;
+  color: var(--ink);
+  font-feature-settings: "tnum", "lnum";
+  vertical-align: middle;
+}
+
+.leaderboard tbody td.rank {
+  font-family: var(--serif-display);
+  font-style: italic;
+  color: var(--bronze);
+  font-size: 0.95rem;
+  text-align: left;
+  width: 2rem;
+  font-variation-settings: "opsz" 24, "SOFT" 100;
+  font-feature-settings: "onum";
+}
+
+.leaderboard tbody td.model {
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 0.83rem;
+  color: var(--ink);
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.leaderboard tbody td.release {
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+}
+
+.leaderboard tbody td.total {
+  font-family: var(--serif-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-variation-settings: "opsz" 24, "SOFT" 30;
+  position: relative;
+}
+
+.leaderboard tbody td.best {
+  color: var(--wine);
+  font-weight: 600;
+  position: relative;
+}
+
+.leaderboard tbody td.best::after {
+  content: "▸";
+  position: absolute;
+  right: 0.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--wine);
+  font-size: 0.55rem;
+  opacity: 0.7;
+}
+
+/* Bar gauge column */
+.leaderboard .gauge-cell {
+  width: 9rem;
+  padding-right: 1.5rem;
+}
+
+.gauge {
+  position: relative;
+  height: 6px;
+  background: var(--rule-faint);
+  width: 100%;
+  overflow: hidden;
+}
+
+.gauge .gauge-fill {
+  height: 100%;
+  background: var(--wine);
+  transition: width 1.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  width: 0;
+}
+
+.gauge.passed .gauge-fill { background: var(--wine); }
+
+.table-cap {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+  padding: 1.5rem 0 0;
+  max-width: 62ch;
+}
+
+.table-cap strong {
+  font-weight: 500;
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  font-family: var(--sans);
+  margin-right: 0.4rem;
+}
+
+/* =================  Statute Hallucination  ====================== */
+
+.hallucination {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) { .hallucination { grid-template-columns: 1fr; } }
+
+.hallu-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.hallu-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.85rem 0;
+  border-bottom: 1px dotted var(--rule);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.hallu-row .h-model { color: var(--ink); }
+.hallu-row .h-pct {
+  font-family: var(--serif-display);
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-feature-settings: "tnum";
+  color: var(--ink);
+  min-width: 4rem;
+  text-align: right;
+}
+
+.hallu-row.danger .h-pct { color: var(--red-stamp); }
+.hallu-row.good .h-pct { color: var(--green); }
+
+.hallu-row .h-bar {
+  width: 7rem;
+  height: 3px;
+  background: var(--rule-faint);
+  position: relative;
+}
+
+.hallu-row .h-bar .h-bar-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--red-stamp);
+  opacity: 0.7;
+}
+.hallu-row.good .h-bar .h-bar-fill { background: var(--green); }
+
+.hallu-explain {
+  font-family: var(--serif-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.hallu-explain p { margin-bottom: 1.25rem; }
+
+.hallu-quote {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-size: 1.2rem;
+  line-height: 1.4;
+  color: var(--wine);
+  padding: 1.5rem 0 1.5rem 1.5rem;
+  border-left: 2px solid var(--wine);
+  font-variation-settings: "opsz" 32, "SOFT" 80;
+  margin: 1rem 0;
+}
+
+/* =================  Example Question Card  ====================== */
+
+.example-card {
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-strong);
+  padding: 2rem 2.5rem;
+  margin: 2.5rem 0;
+  position: relative;
+  font-family: var(--serif-body);
+}
+
+.example-card::before {
+  content: "EXHIBIT A";
+  position: absolute;
+  top: -0.6rem;
+  left: 2rem;
+  background: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  color: var(--wine);
+  padding: 0 0.6rem;
+  font-weight: 600;
+}
+
+.example-card .q-label {
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--ink-mute);
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.example-card .q-zh {
+  font-family: var(--tc);
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+}
+
+.example-card .q-en {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--ink-mute);
+  font-variation-settings: "opsz" 18, "SOFT" 80;
+  margin-bottom: 1.25rem;
+}
+
+.example-card .choices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem 1.5rem;
+  font-family: var(--tc);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 600px) { .example-card .choices { grid-template-columns: 1fr; } }
+
+.example-card .choices div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  color: var(--ink-soft);
+}
+
+.example-card .choices .ans {
+  color: var(--wine);
+  font-weight: 500;
+}
+
+.example-card .choices .ans .marker {
+  background: var(--wine);
+  color: var(--paper);
+}
+
+.example-card .choices .marker {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.example-card .answer-note {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dotted var(--rule-strong);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.02em;
+}
+
+.example-card .answer-note strong {
+  font-family: var(--serif-display);
+  font-style: italic;
+  color: var(--wine);
+  font-size: 1rem;
+  margin-right: 0.4rem;
+  letter-spacing: 0;
+}
+
+/* =================  Citation Block  ============================== */
+
+.citation-wrap {
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(2rem, 5vw, 3.5rem);
+  position: relative;
+  margin-top: 2rem;
+}
+
+.citation-wrap pre {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--bronze-soft);
+  overflow-x: auto;
+  white-space: pre;
+  padding-right: 1rem;
+}
+
+.citation-wrap .field { color: var(--paper); }
+.citation-wrap .key { color: var(--bronze-soft); }
+.citation-wrap .val { color: rgb(228, 211, 175); font-style: italic; }
+
+.copy-btn {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  background: transparent;
+  border: 1px solid var(--bronze);
+  color: var(--bronze-soft);
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.copy-btn:hover {
+  background: var(--bronze);
+  color: var(--ink);
+}
+
+.copy-btn.copied {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--paper);
+}
+
+/* =================  Footer  ====================================== */
+
+footer.colophon {
+  background: var(--paper-deep);
+  padding: clamp(2.5rem, 6vw, 4rem) var(--gutter);
+  border-top: 1px solid var(--rule-strong);
+  position: relative;
+  z-index: 2;
+}
+
+.colophon-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 3rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+@media (max-width: 720px) { .colophon-inner { grid-template-columns: 1fr; gap: 2rem; } }
+
+.colophon h4 {
+  font-family: var(--serif-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1rem;
+  color: var(--ink);
+  margin-bottom: 0.85rem;
+  letter-spacing: -0.005em;
+  font-variation-settings: "opsz" 18, "SOFT" 100;
+}
+
+.colophon a {
+  color: var(--wine);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+}
+
+.colophon a:hover { color: var(--wine-deep); }
+
+.colophon .colophon-logo {
+  font-family: var(--serif-display);
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+  font-weight: 480;
+}
+
+.colophon-bottom {
+  max-width: 1320px;
+  margin: 2.5rem auto 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.04em;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* =================  Section Rail Navigation  ==================== */
+
+.section-nav {
+  position: fixed;
+  left: 2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.section-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--sans);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  text-decoration: none;
+  padding: 0.15rem 0;
+  transition: color 0.2s, gap 0.2s;
+}
+
+.section-nav a::before {
+  content: "";
+  width: 1rem;
+  height: 1px;
+  background: currentColor;
+  transition: width 0.2s, background 0.2s;
+}
+
+.section-nav a:hover, .section-nav a.active {
+  color: var(--wine);
+}
+
+.section-nav a.active::before {
+  width: 2.5rem;
+  background: var(--wine);
+}
+
+.section-nav .nav-label {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.section-nav a:hover .nav-label,
+.section-nav a.active .nav-label {
+  opacity: 1;
+}
+
+@media (max-width: 1280px) {
+  .section-nav { display: none; }
+}
+
+/* =================  Animation: Reveal on Scroll  ================ */
+
+/* Default: everything is visible. JS may opt-in below-fold elements
+   to a fade-up on scroll. Above-fold (masthead) animates via pure
+   CSS, no JS dependency. */
+.reveal { opacity: 1; transform: none; }
+
+html.js-ready .section .reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+              transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html.js-ready .section .reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+html.js-ready .section .reveal-delay-1 { transition-delay: 0.08s; }
+html.js-ready .section .reveal-delay-2 { transition-delay: 0.16s; }
+html.js-ready .section .reveal-delay-3 { transition-delay: 0.24s; }
+html.js-ready .section .reveal-delay-4 { transition-delay: 0.32s; }
+
+/* Masthead: subtle slide-up on load, but starts mostly visible so a
+   stop-motion screenshot or slow paint never leaves it blank. */
+@keyframes mastheadReveal {
+  from { opacity: 0.4; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.masthead .reveal {
+  animation: mastheadReveal 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.masthead .reveal-delay-1 { animation-delay: 0.04s; }
+.masthead .reveal-delay-2 { animation-delay: 0.10s; }
+.masthead .reveal-delay-3 { animation-delay: 0.18s; }
+.masthead .reveal-delay-4 { animation-delay: 0.28s; }
+
+/* Reduce motion */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto; }
+}
+
+/* =================  Selection  =================================== */
+
+::selection {
+  background: var(--wine);
+  color: var(--paper);
+}
+
+/* Print */
+@media print {
+  body::before, body::after { display: none; }
+  .filing-strip, .section-nav, .headline-finding::before { display: none; }
+  .headline-finding { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ============================================================
+     STICKY FILING STRIP
+============================================================ -->
+<div class="filing-strip">
+  <div class="strip-left">
+    <span class="strip-id">CASE No. ICAIL-26 / CHEN ET AL.</span>
+    <span class="strip-meta">Filed · Singapore · Jun 2026</span>
+  </div>
+  <div class="strip-links">
+    <a href="static/paper.pdf">PDF</a>
+    <a href="https://github.com/feiyuehchen/TW-LegalBench" target="_blank" rel="noopener">Code</a>
+    <a href="https://huggingface.co/datasets/feiyuehchen/TW-LegalBench-test2" target="_blank" rel="noopener">Data</a>
+    <a href="#cite">BibTeX</a>
+  </div>
+</div>
+
+<!-- ============================================================
+     LEFT RAIL · SECTION NAV
+============================================================ -->
+<nav class="section-nav" aria-label="Page sections">
+  <a href="#abstract"     data-target="abstract"><span class="nav-label">§ 1 &nbsp;Abstract</span></a>
+  <a href="#glance"       data-target="glance"><span class="nav-label">§ 2 &nbsp;At a Glance</span></a>
+  <a href="#tasks"        data-target="tasks"><span class="nav-label">§ 3 &nbsp;Three Tiers</span></a>
+  <a href="#headline"     data-target="headline"><span class="nav-label">§ 4 &nbsp;Headline</span></a>
+  <a href="#findings"     data-target="findings"><span class="nav-label">§ 5 &nbsp;Findings</span></a>
+  <a href="#leaderboard"  data-target="leaderboard"><span class="nav-label">§ 6 &nbsp;Leaderboard</span></a>
+  <a href="#hallucination" data-target="hallucination"><span class="nav-label">§ 7 &nbsp;Statutes</span></a>
+  <a href="#cite"         data-target="cite"><span class="nav-label">Citation</span></a>
+</nav>
+
+<!-- ============================================================
+     MAIN PAGE
+============================================================ -->
+<div class="page">
+
+  <!-- ===================== MASTHEAD ======================= -->
+  <header class="masthead">
+    <div class="masthead-eyebrow reveal">
+      <span>The 21st International Conference</span>
+      <span class="dot">·</span>
+      <span>Artificial Intelligence and Law</span>
+      <span class="dot">·</span>
+      <span>Singapore · Jun 8–12, 2026</span>
+    </div>
+
+    <h1 class="title reveal reveal-delay-1">TW<span class="amp">—</span>LegalBench</h1>
+    <div class="tc-subtitle reveal reveal-delay-2">台灣法律理解評測基準</div>
+
+    <p class="lede reveal reveal-delay-3">
+      Measuring how Large Language Models reason about Taiwan's <em>civil-law</em> tradition — across <em>16,493</em> statute-annotated exam questions, <em>117</em> bar-exam essays, and <em>14,325</em> criminal judgments.
+    </p>
+
+    <!-- Stamp -->
+    <div class="stamp reveal reveal-delay-4" aria-hidden="true">
+      <div class="stamp-inner">
+        <div class="stamp-top">ICAIL · 2026</div>
+        <div class="stamp-mid">Filed</div>
+        <div class="stamp-bot">Singapore</div>
+      </div>
+    </div>
+
+    <!-- Authors -->
+    <div class="authors reveal reveal-delay-3">
+      <div class="author">
+        <div class="name">Fei-Yueh Chen<sup>1</sup></div>
+        <div class="affil">陳飛越 · Univ. of Rochester</div>
+        <span class="email">fchen27@ur.rochester.edu</span>
+      </div>
+      <div class="author">
+        <div class="name">Chun Huang Lin<sup>2</sup></div>
+        <div class="affil">National Taiwan University</div>
+        <span class="email">huang0jin@gmail.com</span>
+      </div>
+      <div class="author">
+        <div class="name">Chan Wei Hsu<sup>2</sup></div>
+        <div class="affil">National Taiwan University</div>
+        <span class="email">hcw14002@gmail.com</span>
+      </div>
+      <div class="author">
+        <div class="name">Kuan Hsuan Yeh<sup>2</sup></div>
+        <div class="affil">National Taiwan University</div>
+        <span class="email">graceyeh200@gmail.com</span>
+      </div>
+      <div class="author">
+        <div class="name">Zih-Ching Chen<sup>3</sup></div>
+        <div class="affil">NVIDIA · Santa Clara</div>
+        <span class="email">virginiac@nvidia.com</span>
+      </div>
+      <div class="author">
+        <div class="name">Kuan-Ming Chen<sup>2</sup></div>
+        <div class="affil">National Taiwan University</div>
+        <span class="email">kuanmingchen@ntu.edu.tw</span>
+      </div>
+      <div class="author">
+        <div class="name">Patrick Chung-Chia Huang<sup>2</sup></div>
+        <div class="affil">National Taiwan University</div>
+        <span class="email">pcchuang@ntu.edu.tw</span>
+      </div>
+    </div>
+
+    <div class="affil-key reveal">
+      <span><sup>1</sup>University of Rochester, NY · USA</span>
+      <span><sup>2</sup>National Taiwan University · Taipei</span>
+      <span><sup>3</sup>NVIDIA · Santa Clara · USA</span>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="actions reveal">
+      <a class="btn primary" href="static/paper.pdf" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16"><path d="M4 2h6l3 3v9H4z"/><path d="M10 2v3h3"/></svg>
+        Read the Paper
+      </a>
+      <a class="btn" href="https://github.com/feiyuehchen/TW-LegalBench" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16"><path d="M5 14v-1.5c-3 0.5-4-1.5-4-1.5-0.5-1.2-1.2-1.5-1.2-1.5-1-0.6 0-0.6 0-0.6 1 0.1 1.6 1 1.6 1 1 1.6 2.5 1.1 3 0.9 0.1-0.6 0.4-1.1 0.7-1.4-2.4-0.3-4.9-1.2-4.9-5.2 0-1.2 0.4-2.1 1.1-2.9-0.1-0.3-0.5-1.3 0.1-2.7 0 0 0.9-0.3 3 1.1 0.9-0.2 1.8-0.4 2.8-0.4 1 0 1.9 0.1 2.8 0.4 2.1-1.4 3-1.1 3-1.1 0.6 1.4 0.2 2.5 0.1 2.7 0.7 0.8 1.1 1.7 1.1 2.9 0 4-2.5 4.9-4.9 5.2 0.4 0.3 0.7 0.9 0.7 1.9V14"/></svg>
+        Code
+      </a>
+      <a class="btn" href="https://huggingface.co/datasets/feiyuehchen/TW-LegalBench-test2" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M5 8.5 c 0.5 1, 2 1.5, 3 1.5 c 1, 0, 2.5 -0.5, 3 -1.5"/><circle cx="5.5" cy="6.5" r="0.6" fill="currentColor"/><circle cx="10.5" cy="6.5" r="0.6" fill="currentColor"/></svg>
+        Hugging Face
+      </a>
+      <a class="btn" href="#cite">
+        <svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h6"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </header>
+
+  <!-- ===================== § 1 · ABSTRACT ===================== -->
+  <section class="section" id="abstract">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">§</span>1
+        <span class="sect-tag">Abstract</span>
+      </div>
+      <h2 class="section-title reveal">A benchmark grounded in the unique, open-data ecosystem of Taiwan's <span class="italic">civil-law</span> tradition.</h2>
+    </div>
+
+    <div class="section-body">
+      <div class="body-margin reveal">
+        <span class="margin-label">Filed by</span>
+        <div class="margin-note">Chen, Lin, Hsu, Yeh, Chen, Chen, Huang.</div>
+        <span class="margin-label">Tasks</span>
+        <div class="margin-note">3 — MCQ · Open Essay · Verdict Prediction</div>
+        <span class="margin-label">Models evaluated</span>
+        <div class="margin-note">13 — 4 closed-source, 7 open-source, 2 Taiwan-specific</div>
+        <span class="margin-label">Languages</span>
+        <div class="margin-note">Traditional Chinese (primary), Simplified Chinese, English</div>
+      </div>
+
+      <div class="body-main prose reveal">
+        <p>
+          <span class="dropcap">L</span>arge language models have shown impressive capabilities across diverse tasks, yet their performance on <strong>jurisdiction-specific legal reasoning</strong> remains underexplored. Common-law benchmarks focus on English sources; civil-law benchmarks focus on Simplified Chinese. <strong>Traditional Chinese</strong>, and Taiwan's distinct civil-law tradition under German and Japanese influence, are largely absent.
+        </p>
+        <p>
+          <strong>TW-LegalBench</strong> fills that gap. It utilises the rich, open-data ecosystem of Taiwan's official legal corpus — exam questions from the Ministry of Examination and criminal verdicts from the Judicial Yuan — to build a multi-tiered benchmark covering rule recitation, hypothetical problem-solving, and real-world dispute resolution.
+        </p>
+        <p>
+          We evaluate 13 LLMs and find that top-performing models <strong>exceed the passing threshold for qualified lawyers</strong> (admission rate ≈ 11%) but <strong>fall short of that for judges and prosecutors</strong> (admission rate ≈ 1–2%). For judgment prediction, models demonstrate reasonable verdict-type accuracy and sentence prediction, yet <strong>struggle to cite exact legal articles</strong>. Reliable legal text generation remains an open problem.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== § 2 · AT A GLANCE ===================== -->
+  <section class="section" id="glance">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">§</span>2
+        <span class="sect-tag">At a Glance</span>
+      </div>
+      <h2 class="section-title reveal">The dataset, in <span class="italic">three</span> numbers.</h2>
+    </div>
+
+    <div class="section-body">
+      <div class="body-margin reveal">
+        <span class="margin-label">Sources</span>
+        <div class="margin-note">Ministry of Examination, Taiwan <span style="font-family:var(--mono);font-size:0.65rem;">wwwc.moex.gov.tw</span></div>
+        <div class="margin-note">Judicial Yuan opendata <span style="font-family:var(--mono);font-size:0.65rem;">opendata.judicial.gov.tw</span></div>
+        <span class="margin-label">Comparison</span>
+        <div class="margin-note">Largest Taiwan legal benchmark — 30,935 items vs. TMLU (279), TMMLU+ (1,890), LLAWA (2,798).</div>
+        <span class="margin-label">Annotators</span>
+        <div class="margin-note">Two Taiwanese law students hand-labelled every MCQ with its relevant statute.</div>
+      </div>
+
+      <div class="body-main">
+        <div class="big-stats">
+          <div class="big-stat reveal">
+            <div class="stat-roman">i.</div>
+            <div class="stat-num"><span data-count="16493">16,493</span></div>
+            <div class="stat-label">MCQ Questions</div>
+            <div class="stat-detail">single-answer items from five years of national exams (2020–2024)</div>
+          </div>
+          <div class="big-stat reveal reveal-delay-1">
+            <div class="stat-roman">ii.</div>
+            <div class="stat-num"><span data-count="117">117</span></div>
+            <div class="stat-label">Open Essay Questions</div>
+            <div class="stat-detail">bar-exam essays with official scoring rubrics, judged by a dual-LLM panel</div>
+          </div>
+          <div class="big-stat reveal reveal-delay-2">
+            <div class="stat-roman">iii.</div>
+            <div class="stat-num"><span data-count="14325">14,325</span></div>
+            <div class="stat-label">Legal Judgments</div>
+            <div class="stat-detail">first-instance criminal verdicts spanning 2013–2024 across 107 crime categories</div>
+          </div>
+        </div>
+
+        <div class="glance-meta reveal">
+          <div>
+            <span class="meta-num">18</span>
+            <span class="meta-lbl">Professional Domains</span>
+          </div>
+          <div>
+            <span class="meta-num">43</span>
+            <span class="meta-lbl">Distinct Law Types</span>
+          </div>
+          <div>
+            <span class="meta-num">9</span>
+            <span class="meta-lbl">Legal Categories</span>
+          </div>
+          <div>
+            <span class="meta-num">781</span>
+            <span class="meta-lbl">Domestic Laws Annotated</span>
+          </div>
+          <div>
+            <span class="meta-num">46</span>
+            <span class="meta-lbl">International Conventions</span>
+          </div>
+          <div>
+            <span class="meta-num">3</span>
+            <span class="meta-lbl">Languages · TC · SC · EN</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== § 3 · THREE TIERS ===================== -->
+  <section class="section" id="tasks">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">§</span>3
+        <span class="sect-tag">Three Tiers of Reasoning</span>
+      </div>
+      <h2 class="section-title reveal">From rule recitation, to hypothetical problem-solving, to <span class="italic">real verdicts</span>.</h2>
+    </div>
+
+    <div class="section-body">
+      <div class="body-margin reveal">
+        <span class="margin-label">Framework</span>
+        <div class="margin-note">Three task types tiered by professional difficulty — mirroring the ladder of Taiwan's legal qualification examinations.</div>
+        <span class="margin-label">Prompting</span>
+        <div class="margin-note">Zero-shot chain-of-thought across all three tasks. JSON output enforced. Temperature 0 (except gpt-5 / gpt-5.2, fixed at 1).</div>
+      </div>
+
+      <div class="body-main">
+        <div class="tasks-list">
+
+          <!-- Task I -->
+          <article class="task reveal">
+            <div class="task-tier">
+              <span class="tier-num">I.</span>
+              <span class="tier-label">Tier · Easiest</span>
+              <span class="difficulty">▸ Easy</span>
+            </div>
+            <div class="task-content">
+              <h3>Multiple-Choice Questions <span class="acronym">MCQ</span><span class="tc">選擇題</span></h3>
+              <p>16,493 single-answer items extracted from 360 official exam papers across 85 distinct examination subjects (2020–2024), spanning civil-service, judicial, police, and professional-technical examinations. Each question is hand-annotated with its primary statute.</p>
+              <div class="task-grid">
+                <div><span class="tg-val">16,493</span><span class="tg-key">Items</span></div>
+                <div><span class="tg-val">85</span><span class="tg-key">Exam Subjects</span></div>
+                <div><span class="tg-val">3</span><span class="tg-key">Languages</span></div>
+                <div><span class="tg-val">Accuracy</span><span class="tg-key">Metric</span></div>
+                <div><span class="tg-val">Constitutional · Criminal · Civil · Administrative · Intl</span><span class="tg-key">Domains</span></div>
+              </div>
+
+              <!-- Example -->
+              <div class="example-card">
+                <div class="q-label">Civil Code Sample · 2024</div>
+                <div class="q-zh">甲已喪偶，有乙、丙二子。乙留學時甲給與新臺幣（下同）150 萬元，丙開店營業時甲給與 150 萬元。不久甲死亡，留有現金 300 萬元。遺產分割時，繼承人乙得分得多少金額之遺產？</div>
+                <div class="q-en">A is predeceased by his/her spouse and has two sons, B and C. A gave B NT$1.5 million (same currency below) to support B's pursuit of studies abroad. A also gave C $1.5 million to support C's newly opened business. Shortly after, A passed away, leaving NT$3 million in cash. During the division of the estate, how much inheritance is B entitled to receive?</div>
+                <div class="choices">
+                  <div><span class="marker">A</span> 75 萬元 <span style="color:var(--ink-mute);font-size:0.85rem;">(NT$0.75 M)</span></div>
+                  <div><span class="marker">B</span> 150 萬元 <span style="color:var(--ink-mute);font-size:0.85rem;">(NT$1.5 M)</span></div>
+                  <div class="ans"><span class="marker">C</span> 225 萬元 <span style="color:var(--ink-mute);font-size:0.85rem;">(NT$2.25 M)</span></div>
+                  <div><span class="marker">D</span> 250 萬元 <span style="color:var(--ink-mute);font-size:0.85rem;">(NT$2.5 M)</span></div>
+                </div>
+                <div class="answer-note">
+                  <strong>Verdict</strong> 11 of 13 evaluated models chose <strong style="font-family:var(--mono);font-style:normal;font-size:0.9rem;">B</strong>. The correct answer requires applying Art. 1173 of the Civil Code — that lifetime gifts for marriage, business, or studies are treated as <em>advancements of inheritance</em> (歸扣). A common-law-style intuition predicts B; the civil-law rule predicts C.
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Task II -->
+          <article class="task reveal">
+            <div class="task-tier">
+              <span class="tier-num">II.</span>
+              <span class="tier-label">Tier · Mid</span>
+              <span class="difficulty">▸ Hard</span>
+            </div>
+            <div class="task-content">
+              <h3>Open-Ended Essay Questions <span class="acronym">OEQ</span><span class="tc">申論題</span></h3>
+              <p>117 essay questions from the second stage of the Judicial / Prosecutor and Bar examinations — the gatekeeper exams for Taiwan's lawyers, judges, and prosecutors. Each rubric point is independently judged by two LLMs (gpt-5 and claude-sonnet-4.5) and averaged.</p>
+              <div class="task-grid">
+                <div><span class="tg-val">117</span><span class="tg-key">Essays</span></div>
+                <div><span class="tg-val">4</span><span class="tg-key">Labels per Point</span></div>
+                <div><span class="tg-val">Dual-Judge</span><span class="tg-key">Protocol</span></div>
+                <div><span class="tg-val">Coverage</span><span class="tg-key">Metric</span></div>
+                <div><span class="tg-val">correct · partial · wrong · miss</span><span class="tg-key">Status Labels</span></div>
+              </div>
+
+              <div style="margin-top:1.5rem;padding:1.25rem 1.5rem;background:var(--paper-soft);border-left:3px solid var(--bronze);font-family:var(--serif-body);font-size:0.95rem;line-height:1.6;color:var(--ink-soft);font-style:italic;">
+                Rubric points map to discrete labels with explicit scoring rules:
+                <span style="font-family:var(--mono);font-style:normal;font-size:0.82rem;color:var(--ink);"> correct (70–100%) · partial (30–70%) · wrong (0–30%) · miss (0%).</span>
+                Recent empirical work (Frankenreiter et al., 2024) shows LLM-as-judge correlates r = 0.78–0.93 with human expert grading on legal essays.
+              </div>
+            </div>
+          </article>
+
+          <!-- Task III -->
+          <article class="task reveal">
+            <div class="task-tier">
+              <span class="tier-num">III.</span>
+              <span class="tier-label">Tier · Hardest</span>
+              <span class="difficulty">▸ Real World</span>
+            </div>
+            <div class="task-content">
+              <h3>Legal Judgment Prediction <span class="acronym">LJP</span><span class="tc">判決預測</span></h3>
+              <p>14,325 first-instance criminal judgments (2013–2024) from the Judicial Yuan, decomposed into <strong>Fact</strong> · <strong>Main Result</strong> · <strong>Reasoning</strong>. The model is given the facts and must generate the main holding — including statutory citations and a sentencing window.</p>
+              <div class="task-grid">
+                <div><span class="tg-val">14,325</span><span class="tg-key">Judgments</span></div>
+                <div><span class="tg-val">107</span><span class="tg-key">Crime Categories</span></div>
+                <div><span class="tg-val">535</span><span class="tg-key">Test Cases (5×107)</span></div>
+                <div><span class="tg-val">ROUGE · T-F1</span><span class="tg-key">Quality Metric</span></div>
+                <div><span class="tg-val">±3m · ±7d · ±1y · ±50%</span><span class="tg-key">Sentencing Tolerances</span></div>
+                <div><span class="tg-val">Acc · Type I · Type II</span><span class="tg-key">Statute Errors</span></div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== § 4 · HEADLINE FINDING ===================== -->
+  <section class="section" id="headline" style="border-bottom: none; padding-bottom: 0;">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">§</span>4
+        <span class="sect-tag">Headline</span>
+      </div>
+      <h2 class="section-title reveal">The bar exam, <span class="italic">passed</span>. The judges' exam, <span class="italic">not even close</span>.</h2>
+    </div>
+  </section>
+
+  <div class="page" style="padding: 0 var(--gutter); position: relative; z-index: 2;">
+    <div class="headline-finding reveal">
+      <div class="hf-eyebrow">Exhibit B · Examination Thresholds vs. LLM Performance</div>
+      <div class="hf-grid">
+        <div class="hf-cell">
+          <div class="hf-fraction">5<span class="slash">/</span><span class="denom">13</span></div>
+          <div class="hf-statement">models exceed Taiwan's <em>Bar</em> Examination admission threshold.</div>
+          <div class="hf-caption">qwen3-235b · gpt-5 · gpt-5.2 · claude-sonnet-4.5 · gpt-oss-120b — all above the top-11% human cutoff of ≈ 463 points on a 900-point essay-deducted scale.</div>
+        </div>
+        <div class="hf-cell">
+          <div class="hf-fraction zero">0<span class="slash">/</span><span class="denom">13</span></div>
+          <div class="hf-statement">models pass the <em>Judicial / Prosecutor</em> Examination.</div>
+          <div class="hf-caption">The threshold sits at ≈ 466 points — the top 1–2% of human candidates. Even the best model (qwen3-235b · 434) falls short by 32 points.</div>
+        </div>
+      </div>
+      <div class="hf-source">Source · Paper Table 5 / Figure 3 · 4-year average 2021–2024, Chinese-essay-score deducted</div>
+    </div>
+  </div>
+
+  <!-- ===================== § 5 · FINDINGS ===================== -->
+  <section class="section" id="findings" style="padding-top: clamp(4rem, 8vw, 6rem);">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">§</span>5
+        <span class="sect-tag">Findings · The Verdict</span>
+      </div>
+      <h2 class="section-title reveal">Six things we found <span class="italic">worth telling</span>.</h2>
+    </div>
+
+    <div class="section-body">
+      <div class="body-margin reveal">
+        <span class="margin-label">Note</span>
+        <div class="margin-note">Findings synthesised from paper §5 (Results) and §6 (Discussion). Numbers below refer to MCQ Total unless noted.</div>
+      </div>
+
+      <div class="body-main">
+        <div class="findings">
+          <article class="finding reveal">
+            <div class="finding-num">01</div>
+            <div class="finding-body">
+              <h3>Top model <em>claude-sonnet-4.5</em> reaches 81.0% on MCQs.</h3>
+              <p>That's the best overall MCQ accuracy across 16,493 items and all five legal domains — 12 points ahead of the best open-source model (qwen3-235b · 69.1%). gpt-5 follows at 76.7%, gpt-5.2 at 73.9%. The four closed-source frontier models lead a clear pack.</p>
+            </div>
+          </article>
+
+          <article class="finding reveal">
+            <div class="finding-num">02</div>
+            <div class="finding-body">
+              <h3>Open-source gap is closing — <em>qwen3-235b</em> beats every Taiwan-tuned model.</h3>
+              <p>Once a multilingual generalist crosses a certain scale and reasoning capability threshold, it outperforms Taiwan-specific pretraining. qwen3-235b leads all open-source models at 69.1% MCQ accuracy, beats llama-taiwan-70b (63.4%) by 5.7 points, and on OEQs scores more than twice the correct-label count of gpt-4o.</p>
+            </div>
+          </article>
+
+          <article class="finding reveal">
+            <div class="finding-num">03</div>
+            <div class="finding-body">
+              <h3>Administrative law is the <em>hardest</em> domain.</h3>
+              <p>Across all 13 models, accuracy on administrative-law MCQs is consistently the lowest — even claude-sonnet-4.5 drops to 78.1% there, versus 89.4% on constitutional law. Administrative law's voluminous body of obscure, frequently-amended statutes punishes models that rely on memorisation.</p>
+            </div>
+          </article>
+
+          <article class="finding reveal">
+            <div class="finding-num">04</div>
+            <div class="finding-body">
+              <h3>Statute citation is <em>universally bad</em>.</h3>
+              <p>No model exceeds 10% accuracy on verbatim statute citation. claude-sonnet-4.5 leads at 5.7%; nine of thirteen models score below 1%. Models know <em>which</em> statute applies — but cannot reproduce judges' exact rhetorical form (爰依刑法第74條前段 vs. paraphrases). LLM legal text generation remains brittle.</p>
+            </div>
+          </article>
+
+          <article class="finding reveal">
+            <div class="finding-num">05</div>
+            <div class="finding-body">
+              <h3>Taiwan-tuned models punch above their weight on <em>sentencing</em>.</h3>
+              <p>llama-taiwan-8b and breeze-7b — both trained heavily on Traditional Chinese corpora — match or exceed much larger general-purpose models on detention, probation, and verdict-type prediction. We attribute this partly to memorisation of court judgments leaking into pretraining.</p>
+            </div>
+          </article>
+
+          <article class="finding reveal">
+            <div class="finding-num">06</div>
+            <div class="finding-body">
+              <h3>No evidence of <em>temporal data leakage</em>.</h3>
+              <p>Performance on the 2024 exam (released after every model's training cutoff for most checkpoints) is statistically indistinguishable from 2020–2023. Examination committees deliberately avoid time-sensitive or controversial topics — the questions stay solvable on enduring legal principles, not headlines.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== § 6 · LEADERBOARD ===================== -->
+  <section class="section" id="leaderboard">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">§</span>6
+        <span class="sect-tag">The Leaderboard</span>
+      </div>
+      <h2 class="section-title reveal">MCQ accuracy across <span class="italic">six</span> legal domains.</h2>
+    </div>
+
+    <div class="section-body" style="grid-template-columns: 1fr;">
+      <div class="leaderboard-wrap reveal">
+        <table class="leaderboard">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Model</th>
+              <th style="text-align:left;">Release</th>
+              <th class="gauge-cell">Total ▸</th>
+              <th>Const.</th>
+              <th>Crim.</th>
+              <th>Civil</th>
+              <th>Admin.</th>
+              <th>Intl.</th>
+              <th>No&nbsp;Law</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <tr class="group-row"><td colspan="11">Closed-Source Models</td></tr>
+
+            <tr class="data-row">
+              <td class="rank">i</td>
+              <td class="model">claude-sonnet-4.5</td>
+              <td class="release">2025-09</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="81"></div></div></td>
+              <td class="best">89.4</td>
+              <td class="best">82.6</td>
+              <td class="best">80.9</td>
+              <td class="best">78.1</td>
+              <td>75.8</td>
+              <td>88.6</td>
+              <td class="total best">81.0</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">ii</td>
+              <td class="model">gpt-5</td>
+              <td class="release">2025-08</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="76.7"></div></div></td>
+              <td>87.6</td>
+              <td>78.7</td>
+              <td>77.7</td>
+              <td>72.3</td>
+              <td>75.8</td>
+              <td class="best">88.9</td>
+              <td class="total">76.7</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">iii</td>
+              <td class="model">gpt-5.2</td>
+              <td class="release">2025-12</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="73.9"></div></div></td>
+              <td>84.8</td>
+              <td>76.2</td>
+              <td>74.0</td>
+              <td>69.7</td>
+              <td class="best">76.6</td>
+              <td>86.4</td>
+              <td class="total">73.9</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">iv</td>
+              <td class="model">gpt-4o</td>
+              <td class="release">2024-05</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="66.2"></div></div></td>
+              <td>79.9</td>
+              <td>68.6</td>
+              <td>64.9</td>
+              <td>61.5</td>
+              <td>67.7</td>
+              <td>81.5</td>
+              <td class="total">66.2</td>
+            </tr>
+
+            <tr class="group-row"><td colspan="11">Open-Source Models</td></tr>
+
+            <tr class="data-row">
+              <td class="rank">i</td>
+              <td class="model">qwen3-235b</td>
+              <td class="release">2025-04</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="69.1"></div></div></td>
+              <td class="best">78.5</td>
+              <td class="best">75.3</td>
+              <td class="best">69.1</td>
+              <td class="best">64.4</td>
+              <td class="best">69.4</td>
+              <td class="best">82.2</td>
+              <td class="total best">69.1</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">ii</td>
+              <td class="model">llama-taiwan-70b-instruct</td>
+              <td class="release">2024-04</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="63.4"></div></div></td>
+              <td>71.5</td>
+              <td>65.2</td>
+              <td>60.2</td>
+              <td>61.0</td>
+              <td>64.5</td>
+              <td>74.4</td>
+              <td class="total">63.4</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">iii</td>
+              <td class="model">llama-3.1-405b</td>
+              <td class="release">2024-07</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="60.5"></div></div></td>
+              <td>72.2</td>
+              <td>63.9</td>
+              <td>57.6</td>
+              <td>56.6</td>
+              <td>67.7</td>
+              <td>73.1</td>
+              <td class="total">60.5</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">iv</td>
+              <td class="model">gpt-oss-120b</td>
+              <td class="release">2025-08</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="56.0"></div></div></td>
+              <td>67.2</td>
+              <td>58.5</td>
+              <td>52.7</td>
+              <td>52.1</td>
+              <td>62.1</td>
+              <td>73.0</td>
+              <td class="total">56.0</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">v</td>
+              <td class="model">nemotron-3-nano-30b-a3b</td>
+              <td class="release">2025-12</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="52.6"></div></div></td>
+              <td>63.5</td>
+              <td>57.2</td>
+              <td>49.2</td>
+              <td>48.7</td>
+              <td>62.6</td>
+              <td>66.3</td>
+              <td class="total">52.6</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">vi</td>
+              <td class="model">qwen2.5-7b</td>
+              <td class="release">2024-09</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="49.7"></div></div></td>
+              <td>59.3</td>
+              <td>52.1</td>
+              <td>46.8</td>
+              <td>46.7</td>
+              <td>53.2</td>
+              <td>61.2</td>
+              <td class="total">49.7</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">vii</td>
+              <td class="model">gpt-oss-20b</td>
+              <td class="release">2025-08</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="48.3"></div></div></td>
+              <td>59.1</td>
+              <td>51.9</td>
+              <td>44.4</td>
+              <td>44.9</td>
+              <td>55.6</td>
+              <td>60.5</td>
+              <td class="total">48.3</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">viii</td>
+              <td class="model">llama-taiwan-8b-128k</td>
+              <td class="release">2024-04</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="44.9"></div></div></td>
+              <td>53.6</td>
+              <td>47.0</td>
+              <td>40.5</td>
+              <td>42.6</td>
+              <td>41.1</td>
+              <td>57.1</td>
+              <td class="total">44.9</td>
+            </tr>
+            <tr class="data-row">
+              <td class="rank">ix</td>
+              <td class="model">breeze-7b-instruct</td>
+              <td class="release">2024-03</td>
+              <td class="gauge-cell"><div class="gauge"><div class="gauge-fill" data-pct="39.6"></div></div></td>
+              <td>46.2</td>
+              <td>41.6</td>
+              <td>35.9</td>
+              <td>37.4</td>
+              <td>46.0</td>
+              <td>50.5</td>
+              <td class="total">39.6</td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+      <div class="table-cap">
+        <strong>Table 4 · MCQ Accuracy</strong>
+        Best score per column bolded with a marker (▸). Models are sorted by Total within each tier. <em>Const.</em>: Constitutional law · <em>Crim.</em>: Criminal · <em>Civil</em>: Civil Code · <em>Admin.</em>: Administrative · <em>Intl.</em>: International conventions · <em>No&nbsp;Law</em>: items without an annotated primary statute (general legal-knowledge questions). All scores in percent. Refer to the paper for confidence intervals and per-year breakdowns.
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== § 7 · STATUTE HALLUCINATION ===================== -->
+  <section class="section" id="hallucination">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">§</span>7
+        <span class="sect-tag">Where Models Break</span>
+      </div>
+      <h2 class="section-title reveal">Models <span class="italic">know the law</span>, but cannot write it.</h2>
+    </div>
+
+    <div class="section-body">
+      <div class="body-margin reveal">
+        <span class="margin-label">Metric</span>
+        <div class="margin-note">Acc — verbatim citations matched against the Taiwan Ministry of Justice statute DB (11,760 laws).</div>
+        <span class="margin-label">Errors</span>
+        <div class="margin-note">Type I — citation that cannot be matched verbatim to any DB entry (hallucinated statute). Type II — cites an existing but irrelevant statute.</div>
+        <span class="margin-label">Source</span>
+        <div class="margin-note">Paper Table 7</div>
+      </div>
+
+      <div class="body-main">
+        <div class="hallucination">
+          <div class="hallu-stats reveal">
+            <div style="font-family:var(--sans);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.18em;color:var(--ink-mute);margin-bottom:0.5rem;font-weight:500;">Statute Citation Accuracy (%) · top 9 models</div>
+
+            <div class="hallu-row good">
+              <span class="h-model">llama-taiwan-8b</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:99%;"></div></div>
+              <span class="h-pct">9.9</span>
+            </div>
+            <div class="hallu-row">
+              <span class="h-model">claude-sonnet-4.5</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:57%;"></div></div>
+              <span class="h-pct">5.7</span>
+            </div>
+            <div class="hallu-row">
+              <span class="h-model">gpt-5.2</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:39%;"></div></div>
+              <span class="h-pct">3.9</span>
+            </div>
+            <div class="hallu-row">
+              <span class="h-model">breeze-7b-instruct</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:26%;"></div></div>
+              <span class="h-pct">2.6</span>
+            </div>
+            <div class="hallu-row">
+              <span class="h-model">gpt-5</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:26%;"></div></div>
+              <span class="h-pct">2.6</span>
+            </div>
+            <div class="hallu-row">
+              <span class="h-model">qwen3-235b</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:24%;"></div></div>
+              <span class="h-pct">2.4</span>
+            </div>
+            <div class="hallu-row">
+              <span class="h-model">gpt-4o</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:20%;"></div></div>
+              <span class="h-pct">2.0</span>
+            </div>
+            <div class="hallu-row danger">
+              <span class="h-model">llama-3.1-405b</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:11%;"></div></div>
+              <span class="h-pct">1.1</span>
+            </div>
+            <div class="hallu-row danger">
+              <span class="h-model">qwen2.5-7b</span>
+              <div class="h-bar"><div class="h-bar-fill" style="width:6%;"></div></div>
+              <span class="h-pct">0.6</span>
+            </div>
+          </div>
+
+          <div class="hallu-explain reveal">
+            <p>The metric is unforgiving. It demands that a model reproduce a statutory citation <strong>exactly as judges write it</strong> — including the rhetorical scaffolding (<span style="font-family:var(--tc);">爰依</span> / <span style="font-family:var(--tc);">係犯</span> / <span style="font-family:var(--tc);">修正後</span>) that signals the legal mode of application.</p>
+            <p>A model that writes <em>"</em><span style="font-family:var(--tc);">依據刑法第74條</span><em>"</em> when a judge would write <em>"</em><span style="font-family:var(--tc);">爰依刑法第74條前段</span><em>"</em> gets zero credit — even when the legal reasoning is correct. This is a measurement of <strong>judicial-writing fluency</strong>, not statute knowledge.</p>
+            <blockquote class="hallu-quote">
+              Reliable legal text generation remains challenging for LLMs, even though their performance on qualification examinations approaches human level.
+            </blockquote>
+            <p>One striking case: <strong>llama-taiwan-8b</strong> — far from the strongest model on MCQs — tops citation accuracy at 9.9%. Its training corpus heavily over-represents Taiwanese court judgments, so it has learned the form, if not the substance.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== § · CONCLUSION ===================== -->
+  <section class="section" id="conclusion">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">§</span>8
+        <span class="sect-tag">Conclusion</span>
+      </div>
+      <h2 class="section-title reveal">Closing the <span class="italic">jurisdictional</span> gap.</h2>
+    </div>
+
+    <div class="section-body">
+      <div class="body-margin reveal">
+        <span class="margin-label">Code</span>
+        <div class="margin-note">All evaluation pipelines, prompts, judge templates, and Table 4-7 aggregation scripts ship with the paper.</div>
+        <span class="margin-label">License</span>
+        <div class="margin-note">MIT for code. Exam questions and judicial records retain their original source licences.</div>
+        <span class="margin-label">Roadmap</span>
+        <div class="margin-note">Statute-aware retrieval ablations; judgment-reasoning evaluation; civil-law cross-jurisdiction extension.</div>
+      </div>
+
+      <div class="body-main prose reveal">
+        <p class="lead">
+          TW-LegalBench is a comprehensive benchmark for evaluating LLMs on Taiwanese legal reasoning — 16,493 statute-annotated MCQs, 117 essay questions, and over 14,000 judgment-prediction instances.
+        </p>
+        <p>
+          Our evaluation of 13 LLMs reveals three things. First, top models exceed the admission threshold for the Bar Examination, yet all fall short of the cutoff for judges and prosecutors — a substantial gap between current AI and the legal-expert tier remains. Second, models predict verdict type and sentencing length reasonably well, but cannot cite statutes in judicial form: no model exceeds 10% accuracy on verbatim citation. Third, models trained with a higher proportion of Traditional Chinese or Taiwan-specific corpora consistently outperform larger general-purpose models on open-ended tasks and judgment prediction — <strong>jurisdiction-specific training data matters</strong>.
+        </p>
+        <p>
+          For Taiwanese law specifically, and for civil-law jurisdictions generally, this points toward an open question: can scale alone close the gap on jurisdiction-specific tasks, or does meaningful legal AI require deliberate, localised training?
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CITATION ===================== -->
+  <section class="section" id="cite" style="border-bottom: none;">
+    <div class="section-head">
+      <div class="section-marker">
+        <span class="sect-sign">¶</span>
+        <span class="sect-tag">Citation</span>
+      </div>
+      <h2 class="section-title reveal">If this work is useful — <span class="italic">cite us</span>.</h2>
+    </div>
+
+    <div class="section-body" style="grid-template-columns: 1fr;">
+      <div class="citation-wrap reveal">
+        <button class="copy-btn" data-target="bibtex">Copy</button>
+<pre id="bibtex"><span class="key">@inproceedings</span>{<span class="field">chen2026twlegalbench</span>,
+  <span class="key">title</span>     = <span class="val">{TW-LegalBench: Measuring Taiwanese Legal Understanding}</span>,
+  <span class="key">author</span>    = <span class="val">{Chen, Fei-Yueh and Lin, Chun Huang and Hsu, Chan Wei and
+               Yeh, Kuan Hsuan and Chen, Zih-Ching and Chen, Kuan-Ming and
+               Huang, Patrick Chung-Chia}</span>,
+  <span class="key">booktitle</span> = <span class="val">{Proceedings of the International Conference on
+               Artificial Intelligence and Law (ICAIL '26)}</span>,
+  <span class="key">year</span>      = <span class="val">{2026}</span>,
+  <span class="key">publisher</span> = <span class="val">{ACM}</span>,
+  <span class="key">address</span>   = <span class="val">{Singapore}</span>,
+  <span class="key">pages</span>     = <span class="val">{1--10}</span>,
+  <span class="key">doi</span>       = <span class="val">{XXXXXXX.XXXXXXX}</span>
+}</pre>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /.page -->
+
+<!-- ============================================================
+     COLOPHON
+============================================================ -->
+<footer class="colophon">
+  <div class="colophon-inner">
+    <div>
+      <div class="colophon-logo">TW-LegalBench</div>
+      <div>A multi-tiered benchmark for Taiwanese legal reasoning, presented at ICAIL '26.</div>
+      <div style="margin-top:1rem;font-family:var(--mono);font-size:0.72rem;color:var(--ink-mute);">
+        Released under MIT for the code · CC-BY for derived annotations
+      </div>
+    </div>
+
+    <div>
+      <h4>Resources</h4>
+      <div><a href="static/paper.pdf">Paper PDF</a></div>
+      <div><a href="https://github.com/feiyuehchen/TW-LegalBench" target="_blank" rel="noopener">Source code · GitHub</a></div>
+      <div><a href="https://huggingface.co/datasets/feiyuehchen/TW-LegalBench-test2" target="_blank" rel="noopener">Dataset · Hugging Face</a></div>
+      <div><a href="https://github.com/feiyuehchen/demo-TW-LegalBench" target="_blank" rel="noopener">This page · GitHub</a></div>
+    </div>
+
+    <div>
+      <h4>Acknowledgements</h4>
+      <div>The structural template (title block → authors → links → abstract → sections) draws on the widely-used <a href="https://nerfies.github.io/" target="_blank" rel="noopener">Nerfies project page</a> by Park et al. (2021) and the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a> by Eliahu Horwitz (CC-BY-SA). Visual design — typography, palette, motion, layout — is custom for this paper.</div>
+      <div style="margin-top:0.85rem;">Typography: <a href="https://fonts.google.com/specimen/Fraunces" target="_blank" rel="noopener">Fraunces</a> · <a href="https://fonts.google.com/specimen/Newsreader" target="_blank" rel="noopener">Newsreader</a> · <a href="https://fonts.google.com/specimen/Instrument+Sans" target="_blank" rel="noopener">Instrument Sans</a> · <a href="https://fonts.google.com/noto/specimen/Noto+Serif+TC" target="_blank" rel="noopener">Noto Serif TC</a></div>
+    </div>
+  </div>
+  <div class="colophon-bottom">
+    <div>© 2026 · The Authors · Licensed to ACM</div>
+    <div>Built with care · 編寫於 2026</div>
+  </div>
+</footer>
+
+<!-- ============================================================
+     SCRIPTS
+============================================================ -->
+<script>
+(() => {
+  'use strict';
+
+  // Mark the document as JS-ready. Until this is set, .reveal elements
+  // stay fully visible (graceful degradation). After this, below-fold
+  // .reveal elements inside .section start at opacity 0 and fade in
+  // via IntersectionObserver. Above-fold .masthead .reveal elements
+  // use pure CSS animation independent of this class.
+  document.documentElement.classList.add('js-ready');
+
+  // ---------- Reveal on scroll (sections only) ----------
+  const revealEls = document.querySelectorAll('.section .reveal');
+  // Immediately mark any in-viewport reveals as in-view to avoid
+  // a flash of invisible content on first paint.
+  const markInView = (el) => el.classList.add('in-view');
+  revealEls.forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) markInView(el);
+  });
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        markInView(entry.target);
+        revealObs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.05, rootMargin: '0px 0px -8% 0px' });
+  revealEls.forEach(el => revealObs.observe(el));
+
+  // Safety net: after 2.5s, force any remaining hidden reveals visible.
+  setTimeout(() => {
+    document.querySelectorAll('.section .reveal:not(.in-view)').forEach(markInView);
+  }, 2500);
+
+  // ---------- Count-up animation ----------
+  // Strategy: leave HTML at final value. Only start a count-up when
+  // the element scrolls into view (below-fold). If element is already
+  // in viewport at script execution time (e.g. server-rendered or
+  // headless screenshot), skip the animation — the static value is
+  // already correct.
+  const countEls = document.querySelectorAll('[data-count]');
+  const countObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const target = parseInt(el.dataset.count, 10);
+      const duration = 900;
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const v = Math.floor(eased * target);
+        el.textContent = v.toLocaleString('en-US');
+        if (t < 1) requestAnimationFrame(tick);
+        else el.textContent = target.toLocaleString('en-US');
+      };
+      requestAnimationFrame(tick);
+      countObs.unobserve(el);
+    });
+  }, { threshold: 0.4 });
+  countEls.forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight * 1.2) return;  // already in or near view — skip
+    el.textContent = '0';
+    countObs.observe(el);
+  });
+
+  // ---------- Gauge bar fills ----------
+  const gaugeEls = document.querySelectorAll('.gauge-fill');
+  const gaugeObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const pct = parseFloat(el.dataset.pct);
+      requestAnimationFrame(() => { el.style.width = pct + '%'; });
+      gaugeObs.unobserve(el);
+    });
+  }, { threshold: 0.3 });
+  gaugeEls.forEach(el => gaugeObs.observe(el));
+
+  // ---------- Section nav active state ----------
+  const navLinks = document.querySelectorAll('.section-nav a');
+  const sections = document.querySelectorAll('section.section');
+  const navObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const id = entry.target.id;
+      navLinks.forEach(a => {
+        a.classList.toggle('active', a.dataset.target === id);
+      });
+    });
+  }, { rootMargin: '-30% 0px -60% 0px', threshold: 0 });
+  sections.forEach(s => navObs.observe(s));
+
+  // ---------- Copy bibtex ----------
+  const copyBtn = document.querySelector('.copy-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const target = document.getElementById(copyBtn.dataset.target);
+      const text = target.innerText;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.classList.add('copied');
+        const original = copyBtn.textContent;
+        copyBtn.textContent = 'Copied ✓';
+        setTimeout(() => {
+          copyBtn.classList.remove('copied');
+          copyBtn.textContent = original;
+        }, 1600);
+      } catch (e) {
+        copyBtn.textContent = 'Select & copy';
+      }
+    });
+  }
+
+})();
+</script>
+
+</body>
+</html>
